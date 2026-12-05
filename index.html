@@ -19,7 +19,6 @@
             --shadow-figma: 0 20px 40px -15px rgba(0, 0, 0, 0.07), 0 0 20px rgba(0,0,0,0.03);
             --radius-main: 24px;
             --radius-pill: 999px;
-            --cloud-color: rgba(255, 255, 255, 0.85);
             --nav-bg: rgba(255, 255, 255, 0.85);
             --nav-border: rgba(255, 255, 255, 0.9);
         }
@@ -197,8 +196,8 @@
             color: #475569;
         }
 
-        /* --- Realistic Styled Animated Clouds (Moving Left) --- */
-        .cloud-bg {
+        /* --- Falling Snow Background --- */
+        .snow-bg {
             position: fixed;
             top: 0;
             left: 0;
@@ -209,58 +208,26 @@
             pointer-events: none;
         }
 
-        .realistic-cloud {
+        .snowflake {
             position: absolute;
-            background: var(--cloud-color);
-            border-radius: 100px;
-            filter: blur(12px);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.03);
-            animation: floatCloudsLeft 35s linear infinite;
-        }
-
-        .realistic-cloud::before,
-        .realistic-cloud::after {
-            content: '';
-            position: absolute;
-            background: var(--cloud-color);
+            top: -12px;
+            background: #ffffff;
             border-radius: 50%;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+            animation: snowFall linear infinite;
+            will-change: transform;
         }
 
-        .cloud-el-1 {
-            width: 280px;
-            height: 90px;
-            top: 12%;
-            right: -35%;
-            animation-duration: 38s;
-        }
-        .cloud-el-1::before { width: 120px; height: 120px; top: -60px; left: 40px; }
-        .cloud-el-1::after { width: 90px; height: 90px; top: -40px; left: 130px; }
-
-        .cloud-el-2 {
-            width: 340px;
-            height: 110px;
-            top: 48%;
-            right: -45%;
-            animation-duration: 45s;
-            animation-delay: -10s;
-        }
-        .cloud-el-2::before { width: 150px; height: 150px; top: -75px; left: 60px; }
-        .cloud-el-2::after { width: 110px; height: 110px; top: -55px; left: 170px; }
-
-        .cloud-el-3 {
-            width: 220px;
-            height: 75px;
-            bottom: 10%;
-            right: -30%;
-            animation-duration: 30s;
-            animation-delay: -5s;
-        }
-        .cloud-el-3::before { width: 90px; height: 90px; top: -45px; left: 30px; }
-        .cloud-el-3::after { width: 75px; height: 75px; top: -35px; left: 100px; }
-
-        @keyframes floatCloudsLeft {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-160vw); }
+        @keyframes snowFall {
+            0% {
+                transform: translate3d(0, -12px, 0);
+            }
+            50% {
+                transform: translate3d(var(--sway, 16px), 50vh, 0);
+            }
+            100% {
+                transform: translate3d(calc(var(--sway, 16px) * -0.5), 105vh, 0);
+            }
         }
 
         /* --- Top Navigation --- */
@@ -1237,12 +1204,8 @@
         </div>
     </div>
 
-    <!-- Realistic Animated Clouds Background (Moving Left) -->
-    <div class="cloud-bg">
-        <div class="realistic-cloud cloud-el-1"></div>
-        <div class="realistic-cloud cloud-el-2"></div>
-        <div class="realistic-cloud cloud-el-3"></div>
-    </div>
+    <!-- Falling Snow Background -->
+    <div class="snow-bg" id="snowBg"></div>
 
     <nav class="figma-nav">
         <div class="figma-badge">
@@ -1523,6 +1486,30 @@
     </div>
 
     <script>
+        // Generate Falling Snowflakes
+        const snowBg = document.getElementById('snowBg');
+        const flakeCount = 48;
+        for (let i = 0; i < flakeCount; i++) {
+            const flake = document.createElement('div');
+            flake.className = 'snowflake';
+            const size = (Math.random() * 4.5 + 2.5).toFixed(1);
+            const left = (Math.random() * 100).toFixed(2);
+            const duration = (Math.random() * 8 + 7).toFixed(2);
+            const delay = -(Math.random() * 15).toFixed(2);
+            const opacity = (Math.random() * 0.55 + 0.35).toFixed(2);
+            const sway = ((Math.random() * 28 + 8) * (Math.random() < 0.5 ? -1 : 1)).toFixed(1) + 'px';
+
+            flake.style.width = size + 'px';
+            flake.style.height = size + 'px';
+            flake.style.left = left + '%';
+            flake.style.animationDuration = duration + 's';
+            flake.style.animationDelay = delay + 's';
+            flake.style.opacity = opacity;
+            flake.style.setProperty('--sway', sway);
+
+            snowBg.appendChild(flake);
+        }
+
         // Ko-Fi Liquid Loading Smoothly Synced to Intro Video + Skip Button
         const loadingScreen = document.getElementById('loading-screen');
         const introVideo = document.getElementById('introVideo');
