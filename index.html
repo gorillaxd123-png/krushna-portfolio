@@ -1622,4 +1622,203 @@
             if (introVideo.duration && !isNaN(introVideo.duration) && introVideo.duration > 0) {
                 const pct = (introVideo.currentTime / introVideo.duration) * 100;
                 setProgress(pct);
-                if (introVideo.ended || introVideo
+                if (introVideo.ended || introVideo.currentTime >= introVideo.duration - 0.04) {
+                    finishIntro();
+                    return;
+                }
+            } else {
+                if (!fallbackStart) fallbackStart = timestamp;
+                const elapsed = timestamp - fallbackStart;
+                const pct = (elapsed / fallbackDuration) * 100;
+                setProgress(pct);
+                if (elapsed >= fallbackDuration) {
+                    finishIntro();
+                    return;
+                }
+            }
+
+            rafId = requestAnimationFrame(syncLoop);
+        }
+
+        skipIntroBtn.addEventListener('click', finishIntro);
+        introVideo.addEventListener('ended', finishIntro);
+        introVideo.addEventListener('loadedmetadata', () => {
+            fallbackStart = null;
+        });
+
+        introVideo.play().catch(() => {
+            // Autoplay fallback handled smoothly by syncLoop timer
+        });
+
+        rafId = requestAnimationFrame(syncLoop);
+
+        // Play / Pause iPhone Dialogue Video Based on Viewport Visibility
+        const contactDialogueVideo = document.getElementById('contactDialogueVideo');
+        if (contactDialogueVideo && 'IntersectionObserver' in window) {
+            const visibilityObserver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
+                        contactDialogueVideo.play().catch(() => {});
+                    } else {
+                        contactDialogueVideo.pause();
+                    }
+                });
+            }, { threshold: [0, 0.35] });
+
+            visibilityObserver.observe(contactDialogueVideo);
+        }
+
+        // Payment Modal Handlers
+        const paymentModal = document.getElementById('paymentModal');
+        const paymentModalTitle = document.getElementById('paymentModalTitle');
+        const paymentModalDesc = document.getElementById('paymentModalDesc');
+        const paymentModalIcon = document.getElementById('paymentModalIcon');
+
+        function openPaymentModal(type) {
+            if (type === 'cash') {
+                paymentModalIcon.innerHTML = '<i class="fa-solid fa-money-bill-wave"></i>';
+                paymentModalTitle.innerText = 'Cash Payment';
+                paymentModalDesc.innerText = 'Pricing ranges between 4$ - 6$ depending on the complexity, quality, and delivery timeframe required for your video thumbnail.\n\nWe accept PayPal, Ko-Fi.';
+            } else if (type === 'nitro') {
+                paymentModalIcon.innerHTML = '<i class="fa-brands fa-discord"></i>';
+                paymentModalTitle.innerText = 'Discord Nitro Payment';
+                paymentModalDesc.innerText = 'Nitro Basic provides 1 custom thumbnail, while full Discord Nitro provides 3 custom high-CTR thumbnails!';
+            } else if (type === 'promo') {
+                paymentModalIcon.innerHTML = '<i class="fa-solid fa-bullhorn"></i>';
+                paymentModalTitle.innerText = 'Promotion Conditions';
+                paymentModalDesc.innerText = 'To qualify for promotion payment, your channel must meet: 1. 1.5k+ Subscribers, 2. Average Views of 3k+, 3. No AI-related video history on the channel.';
+            }
+            paymentModal.classList.add('active');
+        }
+
+        function closePaymentModal() {
+            paymentModal.classList.remove('active');
+        }
+
+        paymentModal.addEventListener('click', (e) => {
+            if (e.target === paymentModal) {
+                closePaymentModal();
+            }
+        });
+
+        // Contact Modal Pop-up Handlers
+        const contactBtn = document.getElementById('contactBtn');
+        const contactModal = document.getElementById('contactModal');
+        const closeModal = document.getElementById('closeModal');
+
+        contactBtn.addEventListener('click', () => {
+            contactModal.classList.add('active');
+        });
+
+        closeModal.addEventListener('click', () => {
+            contactModal.classList.remove('active');
+        });
+
+        contactModal.addEventListener('click', (e) => {
+            if (e.target === contactModal) {
+                contactModal.classList.remove('active');
+            }
+        });
+
+        // Copy to Clipboard Functionality
+        function copyText(elementId, btnElement) {
+            const textToCopy = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalText = btnElement.innerText;
+                btnElement.innerText = 'Copied!';
+                btnElement.style.background = '#22c55e';
+                btnElement.style.color = '#ffffff';
+                btnElement.style.borderColor = '#22c55e';
+
+                setTimeout(() => {
+                    btnElement.innerText = originalText;
+                    btnElement.style.background = '';
+                    btnElement.style.color = '';
+                    btnElement.style.borderColor = '';
+                }, 1800);
+            });
+        }
+
+        /* --- Showcase Lightbox --- */
+        const lightboxOverlay = document.getElementById('lightboxOverlay');
+        const lightboxViewport = document.getElementById('lightboxViewport');
+        const lightboxTarget = document.getElementById('lightboxTarget');
+        const lightboxClose = document.getElementById('lightboxClose');
+
+        let zoomScale = 1;
+        let zoomTranslateX = 0;
+        let zoomTranslateY = 0;
+
+        function updateLightboxTransform() {
+            lightboxTarget.style.transform = `translate(${zoomTranslateX}px, ${zoomTranslateY}px) scale(${zoomScale})`;
+        }
+
+        function resetLightboxZoom() {
+            zoomScale = 1;
+            zoomTranslateX = 0;
+            zoomTranslateY = 0;
+            updateLightboxTransform();
+        }
+
+        function openLightbox(src) {
+            lightboxTarget.src = src;
+            lightboxOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            resetLightboxZoom();
+        }
+
+        function closeLightbox() {
+            lightboxOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+            resetLightboxZoom();
+        }
+
+        lightboxOverlay.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomSensitivity = 0.0015;
+            const minScale = 1;
+            const maxScale = 5;
+
+            const rect = lightboxTarget.getBoundingClientRect();
+            const cursorX = e.clientX - rect.left;
+            const cursorY = e.clientY - rect.top;
+
+            const oldScale = zoomScale;
+            let newScale = oldScale - e.deltaY * zoomSensitivity * oldScale;
+            newScale = Math.min(Math.max(minScale, newScale), maxScale);
+
+            if (newScale === minScale) {
+                zoomTranslateX = 0;
+                zoomTranslateY = 0;
+            } else {
+                const scaleRatio = newScale / oldScale;
+                zoomTranslateX = cursorX - scaleRatio * (cursorX - zoomTranslateX);
+                zoomTranslateY = cursorY - scaleRatio * (cursorY - zoomTranslateY);
+            }
+
+            zoomScale = newScale;
+            updateLightboxTransform();
+        }, { passive: false });
+
+        document.querySelectorAll('.showcase-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const img = card.querySelector('.showcase-img');
+                if (img) openLightbox(img.src);
+            });
+        });
+
+        lightboxClose.addEventListener('click', closeLightbox);
+
+        lightboxOverlay.addEventListener('click', (e) => {
+            if (e.target === lightboxOverlay || e.target === lightboxViewport) {
+                closeLightbox();
+            }
+        });
+
+        // Escape Key to Close
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+    </script>
+</body>
+</html>
